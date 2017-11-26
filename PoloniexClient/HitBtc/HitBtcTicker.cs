@@ -20,14 +20,14 @@ namespace CryptoMarketClient.HitBtc {
         public override decimal Fee => 0.1m * 0.01m;
 
         HitBtcBalanceInfo firstInfo, secondInfo;
-        protected HitBtcBalanceInfo BaseCurrencyBalanceInfo {
+        public override BalanceBase BaseBalanceInfo {
             get {
                 if(firstInfo == null)
                     firstInfo = HitBtcModel.Default.Balances.FirstOrDefault((b) => b.Currency == BaseCurrency);
                 return firstInfo;
             }
         }
-        protected HitBtcBalanceInfo MarketCurrencyBalanceInfo {
+        public override BalanceBase MarketBalanceInfo {
             get {
                 if(secondInfo == null)
                     secondInfo = HitBtcModel.Default.Balances.FirstOrDefault((b) => b.Currency == MarketCurrency);
@@ -36,15 +36,15 @@ namespace CryptoMarketClient.HitBtc {
         }
 
         public override decimal BaseCurrencyBalance {
-            get { return BaseCurrencyBalanceInfo == null ? 0 : BaseCurrencyBalanceInfo.Available; }
+            get { return BaseBalanceInfo == null ? 0 : BaseBalanceInfo.Available; }
         }
 
         public override decimal MarketCurrencyTotalBalance {
-            get { return MarketCurrencyBalanceInfo == null ? 0 : MarketCurrencyBalanceInfo.Available; }
+            get { return MarketBalanceInfo == null ? 0 : MarketBalanceInfo.Available; }
         }
 
         public override decimal MarketCurrencyBalance {
-            get { return MarketCurrencyBalanceInfo == null ? 0 : MarketCurrencyBalanceInfo.Available; }
+            get { return MarketBalanceInfo == null ? 0 : MarketBalanceInfo.Available; }
         }
 
 

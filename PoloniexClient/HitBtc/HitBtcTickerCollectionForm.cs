@@ -12,7 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace CryptoMarketClient.Bittrex {
+namespace CryptoMarketClient.HitBtc {
     public partial class HitBtcTickerCollectionForm : XtraForm {
         public HitBtcTickerCollectionForm() {
             InitializeComponent();
@@ -87,7 +87,7 @@ namespace CryptoMarketClient.Bittrex {
                 return;
             TickerBase t = (TickerBase)this.gridView1.GetRow(this.gridView1.FocusedRowHandle);
             TickerForm form = new TickerForm();
-            form.MarketName = "Bittrex";
+            form.MarketName = "HitBtc";
             form.Ticker = t;
             form.MdiParent = MdiParent;
             form.Show();
@@ -97,34 +97,34 @@ namespace CryptoMarketClient.Bittrex {
             ShowDetailsForSelectedItemCore();
         }
 
-        BittrexAccountBalancesForm accountForm;
-        protected BittrexAccountBalancesForm AccountForm {
-            get {
-                if(accountForm == null || accountForm.IsDisposed)
-                    accountForm = new BittrexAccountBalancesForm();
-                return accountForm;
-            }
-        }
+        //BittrexAccountBalancesForm accountForm;
+        //protected BittrexAccountBalancesForm AccountForm {
+        //    get {
+        //        if(accountForm == null || accountForm.IsDisposed)
+        //            accountForm = new BittrexAccountBalancesForm();
+        //        return accountForm;
+        //    }
+        //}
 
         private void bcShowBalance_ItemClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e) {
-            AccountForm.MdiParent = MdiParent;
-            AccountForm.Show();
-            AccountForm.Activate();
+            //AccountForm.MdiParent = MdiParent;
+            //AccountForm.Show();
+            //AccountForm.Activate();
         }
 
-        BittrexOrdersForm ordersForm;
-        protected BittrexOrdersForm OrdersForm {
-            get {
-                if(ordersForm == null || ordersForm.IsDisposed)
-                    ordersForm = new BittrexOrdersForm();
-                return ordersForm;
-            }
-        }
+        //BittrexOrdersForm ordersForm;
+        //protected BittrexOrdersForm OrdersForm {
+        //    get {
+        //        if(ordersForm == null || ordersForm.IsDisposed)
+        //            ordersForm = new BittrexOrdersForm();
+        //        return ordersForm;
+        //    }
+        //}
 
         private void bcOpenOrders_ItemClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e) {
-            OrdersForm.MdiParent = MdiParent;
-            OrdersForm.Show();
-            OrdersForm.Activate();
+            //OrdersForm.MdiParent = MdiParent;
+            //OrdersForm.Show();
+            //OrdersForm.Activate();
         }
     }
 }
