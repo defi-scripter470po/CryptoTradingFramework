@@ -26,12 +26,22 @@ namespace CryptoMarketClient.Bittrex {
             }
         }
 
+        public override void OnAccountRemoved(ExchangeAccountInfo info) {
+            
+        }
+
+        public override ExchangeType Type => ExchangeType.Bittrex;
+
+        public override bool SupportWebSocket(WebSocketType type) {
+            return false;
+        }
+
         public override bool GetDeposites() {
             return true;
         }
 
         public override Form CreateAccountForm() {
-            return new AccountBalancesForm(this);    
+            return new AccountBalancesForm(this);
         }
 
         public override bool UseWebSocket => false;
@@ -43,8 +53,6 @@ namespace CryptoMarketClient.Bittrex {
         public override void StopListenTickersStream() { }
 
         public override bool AllowCandleStickIncrementalUpdate => false;
-
-        public override string Name => "Bittrex";
 
         public override List<CandleStickIntervalInfo> GetAllowedCandleStickIntervals() {
             List<CandleStickIntervalInfo> list = new List<CandleStickIntervalInfo>();
@@ -75,7 +83,7 @@ namespace CryptoMarketClient.Bittrex {
         public override BindingList<CandleStickData> GetCandleStickData(TickerBase ticker, int candleStickPeriodMin, DateTime start, long periodInSeconds) {
             long startSec = (long)(start.Subtract(new DateTime(1970, 1, 1))).TotalSeconds;
             long end = startSec + periodInSeconds;
-            
+
             string address = string.Format("https://bittrex.com/Api/v2.0/pub/market/GetTicks?marketName={0}&tickInterval={1}&_={2}",
                 Uri.EscapeDataString(ticker.CurrencyPair), GetInvervalCommand(candleStickPeriodMin), GetNonce());
             byte[] bytes = null;
@@ -129,7 +137,7 @@ namespace CryptoMarketClient.Bittrex {
             if(!SkipSymbol(bytes, ':', 3, ref startIndex))
                 return false;
 
-            List<string[]> res = DeserializeArrayOfObjects(bytes, ref startIndex, new string[] { "MarketCurrency", "BaseCurrency", "MarketCurrencyLong", "BaseCurrencyLong", "MinTradeSize", "MarketName", "IsActive", "Created", "Notice", "IsSponsored", "LogoUrl"});
+            List<string[]> res = DeserializeArrayOfObjects(bytes, ref startIndex, new string[] { "MarketCurrency", "BaseCurrency", "MarketCurrencyLong", "BaseCurrencyLong", "MinTradeSize", "MarketName", "IsActive", "Created", "Notice", "IsSponsored", "LogoUrl" });
             foreach(string[] item in res) {
                 BittrexTicker m = new BittrexTicker(this);
 
@@ -383,7 +391,7 @@ namespace CryptoMarketClient.Bittrex {
                 info.TradeHistory.Clear();
                 foreach(string[] obj in res) {
                     TradeHistoryItem item = new TradeHistoryItem();
-                    item.Id = Convert.ToInt64(obj[0]);;
+                    item.Id = Convert.ToInt64(obj[0]); ;
                     item.Time = Convert.ToDateTime(obj[1]);
                     item.AmountString = obj[2];
                     item.RateString = obj[3];
@@ -422,7 +430,7 @@ namespace CryptoMarketClient.Bittrex {
                 return false;
 
             string tradeUuid = ticker.MyTradeHistory.Count == 0 ? null : ticker.MyTradeHistory.First().IdString;
-            List<string[]> res = DeserializeArrayOfObjects(bytes, ref startIndex, new string[] { 
+            List<string[]> res = DeserializeArrayOfObjects(bytes, ref startIndex, new string[] {
                 "OrderUuid", // 0
                 "Exchange",  // 1
                 "TimeStamp",  // 2
@@ -439,8 +447,8 @@ namespace CryptoMarketClient.Bittrex {
                 "ImmediateOrCancel",
             },
             (itemIndex, paramIndex, value) => {
-                    return paramIndex != 0 || value != tradeUuid;
-                });
+                return paramIndex != 0 || value != tradeUuid;
+            });
             if(res == null)
                 return false;
             if(res.Count == 0)
@@ -477,7 +485,7 @@ namespace CryptoMarketClient.Bittrex {
             if(!SkipSymbol(bytes, ':', 3, ref startIndex))
                 return null;
 
-            List<string[]> res = DeserializeArrayOfObjects(bytes, ref startIndex, new string[] { "Id", "TimeStamp", "Quantity", "Price", "Total", "FillType", "OrderType" }, 
+            List<string[]> res = DeserializeArrayOfObjects(bytes, ref startIndex, new string[] { "Id", "TimeStamp", "Quantity", "Price", "Total", "FillType", "OrderType" },
                 (itemIndex, paramIndex, value) => {
                     return paramIndex != 1 || Convert.ToDateTime(value) >= starTime;
                 });
@@ -675,19 +683,34 @@ namespace CryptoMarketClient.Bittrex {
             return client.DownloadStringTaskAsync(address);
         }
         public override bool UpdateOpenedOrders(TickerBase ticker) {
-            string address = string.Format("https://bittrex.com/api/v1.1/market/getopenorders?apikey={0}&nonce={1}&market={2}",
+            string address = string.Empty;
+            if(ticker != null) {
+                address = string.Format("https://bittrex.com/api/v1.1/market/getopenorders?apikey={0}&nonce={1}&market={2}",
                 Uri.EscapeDataString(ApiKey),
                 GetNonce(),
                 ticker.MarketName);
+            }
+            else {
+                address = string.Format("https://bittrex.com/api/v1.1/market/getopenorders?apikey={0}&nonce={1}",
+                Uri.EscapeDataString(ApiKey),
+                GetNonce());
+            }
             WebClient client = GetWebClient();
             client.Headers.Clear();
             client.Headers.Add("apisign", GetSign(address));
             byte[] bytes = null;
             try {
                 bytes = client.DownloadData(address);
-                if(!ticker.IsOpenedOrdersChanged(bytes))
-                    return true;
-            } catch {
+                if(ticker != null) {
+                    if(!ticker.IsOpenedOrdersChanged(bytes))
+                        return true;
+                }
+                else {
+                    if(IsOpenedOrdersChanged(bytes))
+                        return true;
+                }
+            } catch(Exception e) {
+                Telemetry.Default.TrackException(e);
                 return false;
             }
             return OnUpdateOrders(ticker, bytes);
@@ -732,56 +755,65 @@ namespace CryptoMarketClient.Bittrex {
                 return false;
 
             int startIndex = 1;
-            if(!SkipSymbol(bytes, ':', 3, ref startIndex))
+            if(!SkipSymbol(bytes, ':', 3, ref startIndex)) {
+                Telemetry.Default.TrackEvent("bittrex.onupdateorders", new string[] { "data", UTF8Encoding.Default.GetString(bytes) }, true);
                 return false;
+            }
 
             List<string[]> res = DeserializeArrayOfObjects(bytes, ref startIndex, new string[] {
                 "Uuid",
-			    "OrderUuid",
-			    "Exchange",
-			    "OrderType",
-			    "Quantity",
-			    "QuantityRemaining",
-			    "Limit",
-			    "CommissionPaid",
-			    "Price",
-			    "PricePerUnit",
-			    "Opened",
-			    "Closed",
-			    "CancelInitiated",
-			    "ImmediateOrCancel",
-			    "IsConditional",
-			    "Condition",
-			    "ConditionTarget"
+                "OrderUuid",
+                "Exchange",
+                "OrderType",
+                "Quantity",
+                "QuantityRemaining",
+                "Limit",
+                "CommissionPaid",
+                "Price",
+                "PricePerUnit",
+                "Opened",
+                "Closed",
+                "CancelInitiated",
+                "ImmediateOrCancel",
+                "IsConditional",
+                "Condition",
+                "ConditionTarget"
             });
-            if(res == null || (res.Count == 0 && ticker.OpenedOrders.Count() == 0))
+            if(ticker != null)
+                ticker.OpenedOrders.Clear();
+            else
+                OpenedOrders.Clear();
+            if(res == null || res.Count == 0)
                 return true;
 
-            ticker.OpenedOrders.Clear();
-            foreach(string[] obj in res) {
-                BittrexOrderInfo info = new BittrexOrderInfo();
+            List<OpenedOrderInfo> openedOrders = ticker == null ? OpenedOrders : ticker.OpenedOrders;
+            lock(openedOrders) {
+                foreach(string[] obj in res) {
+                    BittrexOrderInfo info = new BittrexOrderInfo();
 
-                info.OrderUuid = obj[1];
-                info.Exchange = obj[2];
-                info.Type = obj[3] == "LIMIT_SELL" ? OrderType.Sell : OrderType.Buy;
-                info.AmountString = obj[5]; //obj[4];
-                info.QuantityRemainingString = obj[5];
-                info.LimitString = obj[6];
-                info.CommissionPaidString = obj[7];
-                info.ValueString = obj[3][0] == 'L' ? obj[6] : obj[9];
-                info.TotalString = (info.Amount * info.Value).ToString("0.########");
-                info.Opened = Convert.ToDateTime(obj[10]);
-                info.Closed = obj[11] == "null"? DateTime.MinValue: Convert.ToDateTime(obj[11]);
-                info.CancelInitiated = obj[12].Length == 4 ? true : false;
-                info.ImmediateOrCancel = obj[13].Length == 4 ? true : false;
-                info.IsConditional = obj[14].Length == 4 ? true : false;
-                info.Condition = obj[15];
-                info.ConditionTarget = obj[16];
+                    info.OrderUuid = obj[1];
+                    info.Market = obj[2];
+                    info.Type = obj[3] == "LIMIT_SELL" ? OrderType.Sell : OrderType.Buy;
+                    info.AmountString = obj[5]; //obj[4];
+                    info.QuantityRemainingString = obj[5];
+                    info.LimitString = obj[6];
+                    info.CommissionPaidString = obj[7];
+                    info.ValueString = obj[3][0] == 'L' ? obj[6] : obj[9];
+                    info.TotalString = (info.Amount * info.Value).ToString("0.########");
+                    info.Date = Convert.ToDateTime(obj[10]);
+                    info.Closed = obj[11] == "null" ? DateTime.MinValue : Convert.ToDateTime(obj[11]);
+                    info.CancelInitiated = obj[12].Length == 4 ? true : false;
+                    info.ImmediateOrCancel = obj[13].Length == 4 ? true : false;
+                    info.IsConditional = obj[14].Length == 4 ? true : false;
+                    info.Condition = obj[15];
+                    info.ConditionTarget = obj[16];
 
-                ticker.OpenedOrders.Add(info);
+                    openedOrders.Add(info);
+                }
             }
 
-            ticker.RaiseOpenedOrdersChanged();
+            if(ticker != null)
+                ticker.RaiseOpenedOrdersChanged();
             return true;
         }
         
