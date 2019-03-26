@@ -18,13 +18,13 @@ namespace CryptoMarketClient.Common {
             string[] baseCurr = new string[] { "XMR", "ETH", "BTC" };
             if(PoloniexExchange.Default.IsConnected) {
                 foreach(string curr in baseCurr) {
-                    TickerBase btcUsdtTicker = PoloniexExchange.Default.Tickers.FirstOrDefault(t => t.BaseCurrency == "USDT" && t.MarketCurrency == curr);
+                    Ticker btcUsdtTicker = PoloniexExchange.Default.Tickers.FirstOrDefault(t => t.BaseCurrency == "USDT" && t.MarketCurrency == curr);
                     if(btcUsdtTicker == null)
                         throw new Exception("Static Arbitrage BtcUsdtTicker == null");
-                    foreach(TickerBase altUsdtTicker in PoloniexExchange.Default.Tickers) {
+                    foreach(Ticker altUsdtTicker in PoloniexExchange.Default.Tickers) {
                         if(altUsdtTicker.BaseCurrency != "USDT")
                             continue;
-                        TickerBase altBtcTicker = PoloniexExchange.Default.Tickers.FirstOrDefault(t => t.BaseCurrency == curr && t.MarketCurrency == altUsdtTicker.MarketCurrency);
+                        Ticker altBtcTicker = PoloniexExchange.Default.Tickers.FirstOrDefault(t => t.BaseCurrency == curr && t.MarketCurrency == altUsdtTicker.MarketCurrency);
                         if(altBtcTicker == null)
                             continue;
                         items.Add(new StaticArbitrageInfo { AltBase = altBtcTicker, AltUsdt = altUsdtTicker, BaseUsdt = btcUsdtTicker });
@@ -33,13 +33,13 @@ namespace CryptoMarketClient.Common {
             }
             if(BittrexExchange.Default.IsConnected) {
                 foreach(string curr in baseCurr) {
-                    TickerBase btcUsdtTicker = BittrexExchange.Default.Tickers.FirstOrDefault(t => t.BaseCurrency == "USDT" && t.MarketCurrency == curr);
+                    Ticker btcUsdtTicker = BittrexExchange.Default.Tickers.FirstOrDefault(t => t.BaseCurrency == "USDT" && t.MarketCurrency == curr);
                     if(btcUsdtTicker == null)
                         throw new Exception("Static Arbitrage BtcUsdtTicker == null");
-                    foreach(TickerBase altUsdtTicker in BittrexExchange.Default.Tickers) {
+                    foreach(Ticker altUsdtTicker in BittrexExchange.Default.Tickers) {
                         if(altUsdtTicker.BaseCurrency != "USDT")
                             continue;
-                        TickerBase altBtcTicker = BittrexExchange.Default.Tickers.FirstOrDefault(t => t.BaseCurrency == curr && t.MarketCurrency == altUsdtTicker.MarketCurrency);
+                        Ticker altBtcTicker = BittrexExchange.Default.Tickers.FirstOrDefault(t => t.BaseCurrency == curr && t.MarketCurrency == altUsdtTicker.MarketCurrency);
                         if(altBtcTicker == null)
                             continue;
                         items.Add(new StaticArbitrageInfo { AltBase = altBtcTicker, AltUsdt = altUsdtTicker, BaseUsdt = btcUsdtTicker });
@@ -56,11 +56,11 @@ namespace CryptoMarketClient.Common {
         public List<BalanceBase> GetUsdtBalances() {
             List<BalanceBase> list = new List<BalanceBase>();
             if(PoloniexExchange.Default.IsConnected) {
-                BalanceBase item = PoloniexExchange.Default.Balances.FirstOrDefault(b => b.Currency == "USDT");
+                BalanceBase item = PoloniexExchange.Default.DefaultAccount.Balances.FirstOrDefault(b => b.Currency == "USDT");
                 if(item != null) list.Add(item);
             }
             if(BittrexExchange.Default.IsConnected) {
-                BalanceBase item = BittrexExchange.Default.Balances.FirstOrDefault(b => b.Currency == "USDT");
+                BalanceBase item = BittrexExchange.Default.DefaultAccount.Balances.FirstOrDefault(b => b.Currency == "USDT");
                 if(item != null) list.Add(item);
             }
             return list;
