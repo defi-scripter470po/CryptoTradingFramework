@@ -10,16 +10,16 @@ namespace CryptoMarketClient.Common {
         public static int Depth { get; set; } = 7;
         public static double InvalidValue = -10000000;
 
-        TickerBase lowestAskTicker;
-        TickerBase highestBidTicker;
+        Ticker lowestAskTicker;
+        Ticker highestBidTicker;
 
         public ArbitrageInfo(TickerCollection collection) {
             Owner = collection;
             Tickers = Owner.Tickers;
         }
 
-        public TickerBase UsdTicker { get; set; }
-        public TickerBase LowestAskTicker {
+        public Ticker UsdTicker { get; set; }
+        public Ticker LowestAskTicker {
             get { return lowestAskTicker; }
             set {
                 if(lowestAskTicker == value)
@@ -28,8 +28,8 @@ namespace CryptoMarketClient.Common {
                 OnLowestAskTickerChanged();
             }
         }
-        protected TickerBase[] Tickers { get; private set; }
-        public TickerBase HighestBidTicker {
+        protected Ticker[] Tickers { get; private set; }
+        public Ticker HighestBidTicker {
             get { return highestBidTicker; }
             set {
                 if(highestBidTicker == value)
@@ -95,9 +95,12 @@ namespace CryptoMarketClient.Common {
             LowestAskTicker = GetLowestAskTicker();
             HighestBidTicker = GetHighestBidTicker();
 
-            if(LowestAskTicker == HighestBidTicker) {
-                LowestAsk = LowestAskTicker.OrderBook.Asks[0].Value;
-                HighestBid = HighestBidTicker.OrderBook.Bids[0].Value;
+            List<OrderBookEntry> bids = HighestBidTicker.OrderBook.Bids;
+            List<OrderBookEntry> asks = LowestAskTicker.OrderBook.Asks;
+
+            if(LowestAskTicker == HighestBidTicker || bids.Count == 0 || asks.Count == 0) {
+                LowestAsk = asks.Count == 0? 0.0: asks[0].Value;
+                HighestBid = bids.Count == 0 ? 0.0: bids[0].Value;
                 Amount = 0;
                 BuyTotal = 0;
                 Spread = HighestBid - LowestAsk;
@@ -115,15 +118,12 @@ namespace CryptoMarketClient.Common {
 
             MaxProfit = InvalidValue;
 
-            OrderBookEntry[] bids = HighestBidTicker.OrderBook.Bids;
-            OrderBookEntry[] asks = LowestAskTicker.OrderBook.Asks;
-
             double bidAmount = 0;
-            for(int bidIndex = 0; bidIndex < Depth; bidIndex++) {
-                bidAmount += bids[bidIndex].Amount;
-                double bid = bids[bidIndex].Value;
+            foreach(OrderBookEntry e in bids) { 
+                bidAmount += e.Amount;
+                double bid = e.Value;
                 double askAmount = 0;
-                for(int askIndex = 0; askIndex < Depth; askIndex++) {
+                for(int askIndex = 0; askIndex < asks.Count; askIndex++) {
                     double ask = asks[askIndex].Value;
                     if(ask > bid)
                         break;
@@ -172,12 +172,12 @@ namespace CryptoMarketClient.Common {
             }
             UpdateHistory(prev);
         }
-        TickerBase GetLowestAskTicker() {
+        Ticker GetLowestAskTicker() {
             if(Owner.Count == 2)
                 return Tickers[0].LowestAsk > Tickers[1].LowestAsk? Tickers[1] : Tickers[0];
 
             double lowAsk = Tickers[0].LowestAsk;
-            TickerBase lowTicker = Tickers[0];
+            Ticker lowTicker = Tickers[0];
             for(int i = 1; i < Owner.Count; i++) {
                 double ask = Tickers[i].LowestAsk;
                 if(lowAsk > ask) {
@@ -187,12 +187,12 @@ namespace CryptoMarketClient.Common {
             }
             return lowTicker;
         }
-        TickerBase GetHighestBidTicker() {
+        Ticker GetHighestBidTicker() {
             if(Owner.Count == 2)
                 return Tickers[0].HighestBid < Tickers[1].HighestBid ? Tickers[1] : Tickers[0];
 
             double highBid = Tickers[0].HighestBid;
-            TickerBase highTicker = Tickers[0];
+            Ticker highTicker = Tickers[0];
             for(int i = 1; i < Owner.Count; i++) {
                 double bid = Tickers[i].HighestBid;
                 if(highBid < bid) {
@@ -267,10 +267,10 @@ namespace CryptoMarketClient.Common {
             }
         }
         public bool Buy() {
-            return LowestAskTicker.Buy(LowestAsk, AvailableAmount);
+            return LowestAskTicker.Buy(LowestAsk, AvailableAmount) != null;
         }
         public bool Sell() {
-            return HighestBidTicker.Sell(HighestBid, AvailableAmount);
+            return HighestBidTicker.Sell(HighestBid, AvailableAmount) != null;
         }
         public void SaveExpectedProfitUSD() {
             ExpectedProfitUSD = MaxProfitUSD;
