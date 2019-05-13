@@ -38,7 +38,7 @@ namespace CryptoMarketClient.Strategies {
             this.strategyHistoryItemBindingSource.DataSource = Strategy.History;
             this.tradingResultBindingSource.DataSource = Strategy.TradeHistory;
             Text = Strategy.Name + " - Data";
-            StrategyVisualizer visualizer = new StrategyVisualizer();
+            StrategyDataVisualiser visualizer = new StrategyDataVisualiser();
             visualizer.Visualize(Strategy, this.gcData, this.chartControl);
             if(File.Exists(ChartSettingsFileName)) {
                 DetachePoints();
