@@ -1,11 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>netcoreapp2.0</TargetFramework>
+    <TargetFramework>netcoreapp3.1</TargetFramework>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>TRACE;CORE</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -35,6 +36,8 @@
     <Compile Remove="Exchanges\Bittrex\BittrexOrdersForm.Designer.cs" />
     <Compile Remove="Helpers\SlackBot.cs" />
     <Compile Remove="Properties\AssemblyInfo.cs" />
+    <Compile Remove="Strategies\Arbitrages\Statistical\StatisticalArbitrageHelper.cs" />
+    <Compile Remove="Strategies\Arbitrages\Statistical\StatisticalArbitrageInfo.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -45,19 +48,19 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.ApplicationInsights" Version="2.7.2" />
-    <PackageReference Include="Microsoft.AspNet.SignalR.Client" Version="2.3.0" />
-    <PackageReference Include="Microsoft.AspNetCore.SignalR.Core" Version="1.0.3" />
-    <PackageReference Include="Newtonsoft.Json" Version="11.0.2" />
-    <PackageReference Include="Telegram.Bot" Version="14.10.0" />
+    <PackageReference Include="HtmlAgilityPack.NetCore" Version="1.5.0.1" />
+    <PackageReference Include="HttpToSocks5Proxy" Version="1.4.0" />
+    <PackageReference Include="Microsoft.ApplicationInsights" Version="2.12.0" />
+    <PackageReference Include="Microsoft.AspNet.SignalR.Client" Version="2.4.1" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Core" Version="1.1.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="12.0.3" />
+    <PackageReference Include="SuperSocket.ClientEngine.Core" Version="0.10.0" />
+    <PackageReference Include="Telegram.Bot" Version="15.2.0" />
     <PackageReference Include="WebSocket4Net" Version="0.15.2" />
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="DevExpress.Data.v19.2">
-      
-      <Private>true</Private>
-    </Reference>
+    
   </ItemGroup>
 
   <ItemGroup>
