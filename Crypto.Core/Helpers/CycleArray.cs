@@ -7,11 +7,15 @@ using System.Threading.Tasks;
 using System.Collections;
 
 namespace Crypto.Core.Helpers {
-    public class CycleArray<T> : IEnumerable<T>, IList<T>, IResizeableArray, IListSource, IList, IBindingList {
+    public interface IThreadLock {
+        bool ThreadLock { get; set; }
+    }
+    public class CycleArray<T> : IEnumerable<T>, IList<T>, IResizeableArray, IListSource, IList, IBindingList, IThreadLock {
         public CycleArray(int capacity) { 
             Items = new T[capacity];
         }
 
+        public bool ThreadLock { get; set; }
         public IThreadManager ThreadManager { get; set; }
 
         object IResizeableArray.GetItem(int index) {
